@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JOBFLOW — 求人を探す</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1c1c1c;
+    --surface3: #242424;
+    --border: #2e2e2e;
+    --neon: #b4ff4d;
+    --neon-dim: rgba(180,255,77,0.10);
+    --neon-glow: 0 0 20px rgba(180,255,77,0.28);
+    --accent2: #4dffe0;
+    --red: #ff5c72;
+    --text: #eaeaea;
+    --text-muted: #888888;
+    --text-sub: #aaaaaa;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased; }
+
+  /* ── HEADER ── */
+  header {
+    position:sticky; top:0; z-index:100;
+    background:rgba(10,10,10,0.94); backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--border);
+    height:64px; padding:0 32px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .logo span { color:var(--neon); }
+  .header-right { display:flex; align-items:center; gap:14px; }
+  .badge-count { background:var(--neon); color:#000; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; }
+  .admin-link { font-size:12px; color:var(--text-sub); text-decoration:none; border:1px solid var(--border); padding:7px 14px; border-radius:6px; font-family:'Space Grotesk',sans-serif; transition:all .2s; }
+  .admin-link:hover { border-color:var(--neon); color:var(--neon); }
+
+  /* ── HERO ── */
+  .hero { padding:64px 32px 40px; max-width:1000px; margin:0 auto; }
+  .hero-label { font-size:11px; font-weight:600; letter-spacing:2.5px; color:var(--neon); text-transform:uppercase; margin-bottom:18px; }
+  .hero-title { font-family:'Space Grotesk',sans-serif; font-size:clamp(34px,4.5vw,60px); font-weight:700; line-height:1.08; letter-spacing:-2px; margin-bottom:16px; }
+  .hero-title em { font-style:normal; color:var(--neon); }
+  .hero-sub { font-size:14px; color:var(--text-sub); line-height:1.75; max-width:460px; }
+
+  /* ── SEARCH PANEL ── */
+  .search-panel {
+    max-width:1000px; margin:0 auto;
+    padding:0 32px 28px;
+  }
+  .search-panel-inner {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px 24px;
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr 1fr auto;
+    gap:12px;
+    align-items:end;
+  }
+  .sp-field { display:flex; flex-direction:column; gap:7px; }
+  .sp-label {
+    font-size:10px; font-weight:700; letter-spacing:1.8px; text-transform:uppercase;
+    color:var(--text-muted); font-family:'Space Grotesk',sans-serif;
+  }
+  .sp-input, .sp-select {
+    background:var(--surface2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    padding:10px 13px;
+    border-radius:8px;
+    outline:none;
+    transition:border-color .2s;
+    width:100%;
+  }
+  .sp-input:focus, .sp-select:focus { border-color:var(--neon); }
+  .sp-input::placeholder { color:var(--text-muted); }
+  .sp-select option { background:var(--surface2); }
+  .sp-search-btn {
+    background:var(--neon); color:#000;
+    font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:700;
+    border:none; padding:11px 22px; border-radius:8px; cursor:pointer;
+    white-space:nowrap; transition:all .2s; letter-spacing:.3px;
+    align-self:end;
+  }
+  .sp-search-btn:hover { box-shadow:var(--neon-glow); transform:translateY(-1px); }
+
+  /* active filter tags */
+  .active-filters {
+    display:flex; flex-wrap:wrap; gap:8px;
+    padding:0 32px 20px; max-width:1000px; margin:0 auto;
+  }
+  .af-chip {
+    display:flex; align-items:center; gap:6px;
+    background:var(--neon-dim); border:1px solid rgba(180,255,77,.25);
+    color:var(--neon); font-size:11px; font-weight:600;
+    padding:5px 11px; border-radius:100px; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif; letter-spacing:.3px;
+    transition:all .2s;
+  }
+  .af-chip:hover { background:rgba(180,255,77,.18); }
+  .af-chip .x { font-size:13px; line-height:1; }
+
+  /* ── JOBS SECTION ── */
+  .jobs-section { padding:0 32px 80px; max-width:1000px; margin:0 auto; }
+  .section-head { display:flex; align-items:baseline; gap:10px; margin-bottom:20px; }
+  .section-title { font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--text-muted); }
+  .section-count { font-size:12px; color:var(--text-sub); }
+
+  .jobs-grid { display:grid; gap:1px; background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+
+  .job-card {
+    background:var(--surface); padding:24px 24px;
+    cursor:pointer; transition:background .2s;
+    position:relative;
+    display:grid; grid-template-columns:1fr auto; gap:16px; align-items:start;
+  }
+  .job-card::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:transparent; transition:background .2s, box-shadow .2s;
+  }
+  .job-card:hover { background:var(--surface2); }
+  .job-card:hover::before { background:var(--neon); box-shadow:var(--neon-glow); }
+
+  .job-meta-top { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  .job-type-badge {
+    font-size:10px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;
+    padding:3px 8px; border-radius:4px; font-family:'Space Grotesk',sans-serif;
+  }
+  .badge-part  { background:rgba(77,255,224,.12); color:#5fffeb; border:1px solid rgba(77,255,224,.25); }
+  .badge-full  { background:rgba(180,255,77,.12);  color:#c8ff6e; border:1px solid rgba(180,255,77,.25); }
+  .badge-temp  { background:rgba(255,92,114,.12);  color:#ff7a8e; border:1px solid rgba(255,92,114,.25); }
+  .badge-short { background:rgba(255,200,50,.12);  color:#ffd04d; border:1px solid rgba(255,200,50,.28); }
+
+  .deadline-badge {
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:11px; font-weight:700; letter-spacing:.5px;
+    padding:3px 9px; border-radius:4px;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  .deadline-urgent { background:rgba(255,92,114,.12); color:#ff7a8e; border:1px solid rgba(255,92,114,.3); }
+  .deadline-warn   { background:rgba(255,200,50,.12); color:#ffd04d; border:1px solid rgba(255,200,50,.3); }
+  .deadline-normal { background:var(--surface3); color:var(--text-sub); border:1px solid var(--border); }
+
+  .job-area-tag {
+    font-size:11px; font-weight:500; color:var(--text-sub);
+    background:var(--surface3); border:1px solid var(--border);
+    padding:2px 8px; border-radius:4px;
+    display:flex; align-items:center; gap:3px;
+  }
+  .new-label { font-size:10px; font-weight:700; letter-spacing:.8px; font-family:'Space Grotesk',sans-serif; }
+  .new-today  { color:#ff5c72; }
+  .new-3days  { color:#ffd04d; }
+  .new-week   { color:#4dffe0; }
+
+  .job-title { font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:600; letter-spacing:-.3px; margin-bottom:4px; line-height:1.3; color:var(--text); }
+  .job-company { font-size:12px; color:var(--text-sub); margin-bottom:12px; }
+
+  .job-tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .job-tag { font-size:11px; color:var(--text-sub); background:var(--surface2); border:1px solid var(--border); padding:3px 9px; border-radius:4px; }
+
+  .job-right { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:10px; min-width:120px; }
+  .job-wage { font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; color:var(--neon); letter-spacing:-.5px; line-height:1; }
+  .job-wage-unit { font-size:11px; font-weight:400; color:var(--text-muted); }
+  .detail-btn {
+    background:transparent; border:1px solid var(--border); color:var(--text-sub);
+    font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:600;
+    padding:8px 14px; border-radius:6px; cursor:pointer; transition:all .2s; white-space:nowrap;
+  }
+  .detail-btn:hover { border-color:var(--neon); color:var(--neon); }
+
+  /* ── EMPTY ── */
+  .empty-state { text-align:center; padding:72px 32px; color:var(--text-muted); }
+  .empty-icon { font-size:44px; margin-bottom:14px; opacity:.3; }
+  .empty-text { font-size:15px; margin-bottom:6px; color:var(--text-sub); }
+  .empty-sub { font-size:12px; color:var(--text-muted); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,.88); backdrop-filter:blur(10px);
+    z-index:200; align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    max-width:600px; width:100%; max-height:88vh; overflow-y:auto;
+    padding:40px; position:relative;
+  }
+  .modal-close {
+    position:absolute; top:18px; right:18px;
+    background:var(--surface2); border:1px solid var(--border); color:var(--text-sub);
+    width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:15px;
+    display:flex; align-items:center; justify-content:center; transition:all .2s;
+  }
+  .modal-close:hover { border-color:var(--neon); color:var(--neon); }
+  .modal-badge-row { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .modal-title { font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; letter-spacing:-.5px; margin-bottom:5px; color:var(--text); }
+  .modal-company { font-size:13px; color:var(--text-sub); margin-bottom:22px; }
+  .modal-wage-row {
+    display:flex; align-items:baseline; gap:8px; padding:18px 20px;
+    background:var(--neon-dim); border:1px solid rgba(180,255,77,.18);
+    border-radius:10px; margin-bottom:24px;
+  }
+  .modal-wage { font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:700; color:var(--neon); letter-spacing:-1px; }
+  .modal-wage-label { font-size:13px; color:var(--text-muted); }
+  .modal-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px; }
+  .modal-info-item label { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); font-weight:700; display:block; margin-bottom:5px; font-family:'Space Grotesk',sans-serif; }
+  .modal-info-item p { font-size:13px; font-weight:500; color:var(--text); line-height:1.5; }
+  .modal-desc-title { font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; }
+  .modal-desc { font-size:13px; line-height:1.85; color:var(--text-sub); margin-bottom:28px; white-space:pre-wrap; }
+  .modal-apply-btn {
+    width:100%; background:var(--neon); color:#000;
+    font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:700;
+    border:none; padding:15px; border-radius:10px; cursor:pointer;
+    letter-spacing:.5px; transition:all .2s;
+  }
+  .modal-apply-btn:hover { box-shadow:var(--neon-glow); transform:translateY(-1px); }
+
+  footer { border-top:1px solid var(--border); padding:22px 32px; text-align:center; font-size:11px; color:var(--text-muted); letter-spacing:.5px; }
+
+  @media(max-width:768px){
+    header,footer { padding-left:16px; padding-right:16px; }
+    .hero,.search-panel,.active-filters,.jobs-section { padding-left:16px; padding-right:16px; }
+    .search-panel-inner { grid-template-columns:1fr; }
+    .job-card { grid-template-columns:1fr; }
+    .job-right { align-items:flex-start; text-align:left; }
+    .modal { padding:24px; }
+    .modal-info-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">JOB<span>FLOW</span></div>
+  <div class="header-right">
+    <div class="badge-count" id="totalCount">0件</div>
+    <a href="jobs_admin.html" class="admin-link">管理画面 →</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-label">北海道の求人プラットフォーム</div>
+  <h1 class="hero-title">次の<em>仕事</em>は、<br>ここにある。</h1>
+  <p class="hero-sub">エリア・時給・職種で絞り込んで、あなたのライフスタイルに合った仕事をスマートに見つけよう。</p>
+</section>
+
+<!-- SEARCH PANEL -->
+<div class="search-panel">
+  <div class="search-panel-inner">
+    <div class="sp-field">
+      <span class="sp-label">🔍 キーワード</span>
+      <input type="text" class="sp-input" id="spKeyword" placeholder="職種・会社名など...">
+    </div>
+    <div class="sp-field">
+      <span class="sp-label">📍 エリア</span>
+      <select class="sp-select" id="spArea">
+        <option value="">すべてのエリア</option>
+        <option value="札幌">札幌市</option>
+        <option value="江別">江別市</option>
+        <option value="千歳">千歳市</option>
+        <option value="恵庭">恵庭市</option>
+        <option value="北広島">北広島市</option>
+        <option value="苫小牧">苫小牧市</option>
+        <option value="岩見沢">岩見沢市</option>
+        <option value="小樽">小樽市</option>
+        <option value="石狩">石狩市</option>
+        <option value="旭川">旭川市</option>
+      </select>
+    </div>
+    <div class="sp-field">
+      <span class="sp-label">💼 雇用形態</span>
+      <select class="sp-select" id="spType">
+        <option value="">すべての種別</option>
+        <option value="パート">パート</option>
+        <option value="アルバイト">アルバイト</option>
+        <option value="正社員">正社員</option>
+        <option value="短期">短期</option>
+      </select>
+    </div>
+    <div class="sp-field">
+      <span class="sp-label">💴 時給（下限）</span>
+      <select class="sp-select" id="spWage">
+        <option value="0">指定なし</option>
+        <option value="1000">¥1,000〜</option>
+        <option value="1100">¥1,100〜</option>
+        <option value="1200">¥1,200〜</option>
+        <option value="1300">¥1,300〜</option>
+        <option value="1500">¥1,500〜</option>
+        <option value="2000">¥2,000〜</option>
+      </select>
+    </div>
+    <button class="sp-search-btn" onclick="applyFilters()">検索する</button>
+  </div>
+</div>
+
+<!-- ACTIVE FILTERS -->
+<div class="active-filters" id="activeFilters"></div>
+
+<!-- JOBS LIST -->
+<section class="jobs-section">
+  <div class="section-head">
+    <span class="section-title">求人一覧</span>
+    <span class="section-count" id="displayCount"></span>
+  </div>
+  <div class="jobs-grid" id="jobsGrid">
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <div class="empty-text">読み込み中...</div>
+    </div>
+  </div>
+</section>
+
+<footer>JOBFLOW &copy; 2026 — 北海道の求人プラットフォーム</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'jobflow_jobs';
+  let filters = { keyword:'', area:'', type:'', wage:0 };
+
+  function getJobs() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+  }
+
+  function newLabel(d) {
+    const hours = (Date.now() - new Date(d)) / 36e5;
+    if (hours < 24)  return '<span class="new-label new-today">● 本日掲載</span>';
+    if (hours < 72)  return '<span class="new-label new-3days">● 3日以内</span>';
+    if (hours < 168) return '<span class="new-label new-week">● 今週掲載</span>';
+    return '';
+  }
+
+  function badgeClass(t) {
+    return t==='正社員' ? 'badge-full' : t==='アルバイト' ? 'badge-temp' : t==='短期' ? 'badge-short' : 'badge-part';
+  }
+
+  // 期限切れチェック（deadline または endDate が今日以前ならアウト）
+  function isExpired(j) {
+    const d = j.deadline || j.endDate;
+    if (!d) return false;
+    return new Date(d) < new Date(new Date().toDateString());
+  }
+
+  function deadlineBadge(j) {
+    const d = j.deadline || j.endDate;
+    if (!d) return '';
+    const days = Math.ceil((new Date(d) - new Date()) / 864e5);
+    if (days < 0) return '';
+    if (days === 0) return `<span class="deadline-badge deadline-urgent">⏰ 本日締切</span>`;
+    if (days <= 3) return `<span class="deadline-badge deadline-urgent">⏰ 残${days}日</span>`;
+    if (days <= 7) return `<span class="deadline-badge deadline-warn">📅 残${days}日</span>`;
+    return `<span class="deadline-badge deadline-normal">📅 ${d}まで</span>`;
+  }
+
+  function applyFilters() {
+    filters.keyword = document.getElementById('spKeyword').value.trim();
+    filters.area    = document.getElementById('spArea').value;
+    filters.type    = document.getElementById('spType').value;
+    filters.wage    = parseInt(document.getElementById('spWage').value) || 0;
+    renderChips();
+    renderJobs();
+  }
+
+  function clearFilter(key) {
+    filters[key] = key==='wage' ? 0 : '';
+    if(key==='keyword') document.getElementById('spKeyword').value='';
+    if(key==='area')    document.getElementById('spArea').value='';
+    if(key==='type')    document.getElementById('spType').value='';
+    if(key==='wage')    document.getElementById('spWage').value='0';
+    renderChips(); renderJobs();
+  }
+
+  function renderChips() {
+    const el = document.getElementById('activeFilters');
+    const chips = [];
+    if(filters.keyword) chips.push(`<div class="af-chip" onclick="clearFilter('keyword')">🔍 ${filters.keyword} <span class="x">✕</span></div>`);
+    if(filters.area)    chips.push(`<div class="af-chip" onclick="clearFilter('area')">📍 ${filters.area} <span class="x">✕</span></div>`);
+    if(filters.type)    chips.push(`<div class="af-chip" onclick="clearFilter('type')">💼 ${filters.type} <span class="x">✕</span></div>`);
+    if(filters.wage>0)  chips.push(`<div class="af-chip" onclick="clearFilter('wage')">💴 ¥${filters.wage.toLocaleString()}〜 <span class="x">✕</span></div>`);
+    el.innerHTML = chips.join('');
+  }
+
+  function renderJobs() {
+    const jobs = getJobs().filter(j => j.active !== false && !isExpired(j));
+    document.getElementById('totalCount').textContent = jobs.length + '件';
+
+    const kw = filters.keyword.toLowerCase();
+    const filtered = jobs.filter(j => {
+      if(kw && !j.title.toLowerCase().includes(kw) && !j.company.toLowerCase().includes(kw) && !(j.description||'').toLowerCase().includes(kw)) return false;
+      if(filters.area && !(j.area||'').includes(filters.area)) return false;
+      if(filters.type && j.type !== filters.type) return false;
+      if(filters.wage > 0 && Number(j.wage) < filters.wage) return false;
+      return true;
+    });
+
+    document.getElementById('displayCount').textContent = filtered.length + '件の求人';
+    const grid = document.getElementById('jobsGrid');
+
+    if(!filtered.length) {
+      grid.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-text">条件に合う求人が見つかりません</div>
+        <div class="empty-sub">絞り込み条件を変えて再検索してみてください</div>
+      </div>`;
+      return;
+    }
+
+    // store for modal access
+    window.__filteredJobs = filtered;
+
+    grid.innerHTML = filtered.map((job, i) => `
+      <div class="job-card" onclick="openModal(${i})">
+        <div>
+          <div class="job-meta-top">
+            <span class="job-type-badge ${badgeClass(job.type)}">${job.type}</span>
+            ${job.area ? `<span class="job-area-tag">📍 ${job.area}</span>` : ''}
+            ${newLabel(job.createdAt)}
+            ${deadlineBadge(job)}
+          </div>
+          <div class="job-title">${job.title}</div>
+          <div class="job-company">${job.company}</div>
+          <div class="job-tags">
+            ${job.shift ? `<span class="job-tag">🕐 ${job.shift}</span>` : ''}
+            ${job.days  ? `<span class="job-tag">📅 ${job.days}</span>`  : ''}
+            ${job.tags  ? job.tags.split(',').map(t=>`<span class="job-tag">${t.trim()}</span>`).join('') : ''}
+          </div>
+        </div>
+        <div class="job-right">
+          <div>
+            <div class="job-wage">¥${Number(job.wage).toLocaleString()}</div>
+            <div class="job-wage-unit">/ 時間</div>
+          </div>
+          <button class="detail-btn" onclick="event.stopPropagation();openModal(${i})">詳細を見る →</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openModal(i) {
+    const job = window.__filteredJobs[i];
+    document.getElementById('modalContent').innerHTML = `
+      <div class="modal-badge-row">
+        <span class="job-type-badge ${badgeClass(job.type)}">${job.type}</span>
+        ${job.area ? `<span class="job-area-tag">📍 ${job.area}</span>` : ''}
+        ${newLabel(job.createdAt)}
+        ${deadlineBadge(job)}
+      </div>
+      <div class="modal-title">${job.title}</div>
+      <div class="modal-company">${job.company}</div>
+      <div class="modal-wage-row">
+        <div class="modal-wage">¥${Number(job.wage).toLocaleString()}</div>
+        <div class="modal-wage-label">/ 時間</div>
+      </div>
+      <div class="modal-info-grid">
+        ${job.shift     ? `<div class="modal-info-item"><label>勤務時間帯</label><p>${job.shift}</p></div>` : ''}
+        ${job.days      ? `<div class="modal-info-item"><label>勤務日</label><p>${job.days}</p></div>` : ''}
+        ${job.startDate ? `<div class="modal-info-item"><label>勤務開始</label><p>${job.startDate}</p></div>` : ''}
+        ${job.endDate   ? `<div class="modal-info-item"><label>勤務終了（短期）</label><p style="color:#ffd04d">${job.endDate}</p></div>` : ''}
+        ${job.deadline  ? `<div class="modal-info-item"><label>募集締切日</label><p style="color:#ff7a8e">${job.deadline}</p></div>` : ''}
+        ${job.area      ? `<div class="modal-info-item"><label>勤務地</label><p>${job.area}</p></div>` : ''}
+        ${job.contact   ? `<div class="modal-info-item"><label>担当者</label><p>${job.contact}</p></div>` : ''}
+      </div>
+      ${job.description ? `<div class="modal-desc-title">仕事内容</div><div class="modal-desc">${job.description}</div>` : ''}
+      <button class="modal-apply-btn">この求人に応募する →</button>
+    `;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal(e) { if(e.target===document.getElementById('modalOverlay')) closeModalDirect(); }
+  function closeModalDirect() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+  // Enter key on keyword
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('spKeyword').addEventListener('keydown', e => { if(e.key==='Enter') applyFilters(); });
+    // auto-filter on select change
+    ['spArea','spType','spWage'].forEach(id => {
+      document.getElementById(id).addEventListener('change', applyFilters);
+    });
+  });
+
+  setInterval(renderJobs, 5000);
+  renderJobs();
+</script>
+</body>
+</html>
